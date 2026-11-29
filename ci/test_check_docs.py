@@ -37,6 +37,20 @@ class FencedCodeTest(unittest.TestCase):
         self.assertIn("expected exactly one H1, found 2 (line 1, line 7)", errors[0])
         self.assertIn("page.md:9: dangling relative link 'missing.md'", errors[1])
 
+    def test_indented_h1_is_detected(self):
+        doc = "   # Page\n"
+        self.assertEqual(self.check(doc), [])
+
+    def test_indented_duplicate_h1_is_caught(self):
+        doc = "# Page\n\n  # Second\n"
+        errors = self.check(doc)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("expected exactly one H1, found 2", errors[0])
+
+    def test_four_space_indent_is_not_h1(self):
+        doc = "# Page\n\n    # code indent\n"
+        self.assertEqual(self.check(doc), [])
+
     def test_unclosed_fence_hides_the_rest(self):
         doc = "# Page\n\n```\n# not a heading\n"
         self.assertEqual(self.check(doc), [])

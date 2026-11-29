@@ -80,7 +80,8 @@ def prose_lines(path):
 
 def check_h1(path, rel):
     errors = []
-    h1s = [n for n, line in prose_lines(path) if line.startswith("# ")]
+    h1s = [n for n, line in prose_lines(path)
+           if re.match(r"^ {0,3}# ", line)]
     if rel in H1_EXEMPT:
         return errors
     if len(h1s) != 1:
