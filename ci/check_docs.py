@@ -103,7 +103,12 @@ def check_links(path, rel):
             target = target.split("#", 1)[0]  # strip anchor fragment
             if not target:
                 continue
-            candidate = os.path.normpath(os.path.join(base, target))
+            if target.startswith("/"):
+                candidate = os.path.normpath(
+                    os.path.join(REPO_ROOT, target.lstrip("/"))
+                )
+            else:
+                candidate = os.path.normpath(os.path.join(base, target))
             resolved = candidate if os.path.isfile(candidate) else None
             if resolved is None and not os.path.splitext(candidate)[1]:
                 # GitHub-wiki convention: extensionless page links mean <page>.md
