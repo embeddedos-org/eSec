@@ -98,5 +98,47 @@ class SecurityTxtExpiresTest(unittest.TestCase):
         self.assertIn("is in the past", errors[0])
 
 
+class RootRelativeLinkTest(unittest.TestCase):
+    """Root-relative links (/docs/foo.md) must resolve inside the repo, not /."""
+
+    def test_root_relative_link_resolves_within_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Set up a minimal repo structure
+            docs = os.path.join(tmp, "docs")
+            os.makedirs(docs)
+            target = os.path.join(docs, "guide.md")
+            with open(target, "w", encoding="utf-8") as fh:
+                fh.write("# Guide\n")
+            # A doc that links with a root-relative path
+            page = os.path.join(docs, "index.md")
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write("# Index\n\nSee [guide](/docs/guide.md).\n")
+
+            saved = check_docs.REPO_ROOT
+            check_docs.REPO_ROOT = tmp
+            try:
+                errors = check_docs.check_links(page, "docs/index.md")
+            finally:
+                check_docs.REPO_ROOT = saved
+            self.assertEqual(errors, [], errors)
+
+    def test_root_relative_link_to_missing_file_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            docs = os.path.join(tmp, "docs")
+            os.makedirs(docs)
+            page = os.path.join(docs, "index.md")
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write("# Index\n\nSee [missing](/docs/nope.md).\n")
+
+            saved = check_docs.REPO_ROOT
+            check_docs.REPO_ROOT = tmp
+            try:
+                errors = check_docs.check_links(page, "docs/index.md")
+            finally:
+                check_docs.REPO_ROOT = saved
+            self.assertEqual(len(errors), 1)
+            self.assertIn("dangling relative link", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()
