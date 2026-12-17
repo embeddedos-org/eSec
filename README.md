@@ -153,8 +153,9 @@ Do not report suspected vulnerabilities in public issues. Follow
 There is no `CONTRIBUTING.md` in this repository. Pull requests should link a
 closing issue in this repository (the
 [pull request template](.github/PULL_REQUEST_TEMPLATE.md) asks for
-`Fixes #<issue>`, and `.github/workflows/linked-issue.yml` calls the
-organization's linked-issue policy) and must pass `python3 ci/check_docs.py`. Changes to the security code itself go to
+`Fixes #<issue>`, and `.github/workflows/pr-policy.yml` calls the
+organization's linked-issue policy) and must pass `python3 ci/check_docs.py`
+(CI runs it once the pull request has an approving review). Changes to the security code itself go to
 [`eos`](https://github.com/embeddedos-org/eos).
 
 ## License
