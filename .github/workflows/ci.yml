@@ -11,8 +11,10 @@ name: CI
 # workflow guard runs (and pr-policy.yml) until the pull request has an
 # approving review (embeddedos-org/.github reusable-approval-gate.yml); the
 # approval itself (pull_request_review) then starts the CI/CD jobs, and later
-# pushes to an approved pull request run them again. Pushes to master are not
-# gated.
+# pushes to an approved pull request run them again. Dismissing a blocking
+# review also starts a run, because the gate re-reads the pull request's
+# reviews and the dismissal may have been the only thing holding CI/CD back.
+# Pushes to master are not gated.
 #
 # The docs check runs, as before, on pushes to master and on pull requests
 # into master. The pull_request trigger has no branch filter so that the
@@ -27,7 +29,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   pull_request_review:
-    types: [submitted]
+    types: [submitted, dismissed]
   # Lets a maintainer start CI/CD by hand (gh workflow run ci.yml --ref <branch>).
   workflow_dispatch:
 
@@ -41,7 +43,10 @@ jobs:
   # CI/CD gate: 'true' for every non-pull-request event, and for a pull
   # request with an approving review.
   approval:
-    if: github.event_name != 'pull_request_review' || github.event.review.state == 'approved'
+    if: >-
+      github.event_name != 'pull_request_review'
+      || github.event.review.state == 'approved'
+      || github.event.action == 'dismissed'
     # The gate reads the pull request's reviews; a called workflow cannot
     # have more permissions than its caller grants.
     permissions:
