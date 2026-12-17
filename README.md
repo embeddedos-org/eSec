@@ -135,6 +135,10 @@ test real RSA or ECC signature arithmetic.
 - [docs/mcp-hostile-protocol-hardening.md](docs/mcp-hostile-protocol-hardening.md):
   hardening notes for Model Context Protocol surfaces
 - [docs/wiki/Home.md](docs/wiki/Home.md): offline copy of the wiki
+- [docs/architecture/](docs/architecture/README.md): architecture documents
+  (short variant; eSec has no code yet)
+- [decisions/RATIFY-ADR-207.md](decisions/RATIFY-ADR-207.md): eSec's pending
+  ratification record for ADR-207
 - [AGENTS.md](AGENTS.md): notes for coding agents
 
 ## Security
