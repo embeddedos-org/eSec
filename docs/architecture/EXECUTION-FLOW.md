@@ -8,8 +8,8 @@ What runs in this repository. There is no runtime code.
 
 1. `.github/workflows/ci.yml`, job `docs`, runs on pushes and pull requests to
    `master`. It runs `python3 ci/check_docs.py`.
-2. `ci/check_docs.py` checks that each `docs/**/*.md` and the root `README.md` has
-   one H1, that relative links resolve, and that `.well-known/security.txt` has
+2. `ci/check_docs.py` checks that each `docs/**/*.md` and `decisions/**/*.md`, and the
+   root `README.md`, `SECURITY.md` and `AGENTS.md`, has one H1, that relative links resolve, and that `.well-known/security.txt` has
    `Contact` and `Expires` and has not expired.
 3. `python3 -m unittest discover -s ci` runs the unit tests of the check.
 

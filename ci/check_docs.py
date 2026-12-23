@@ -2,12 +2,15 @@
 """Minimal docs check for the eSec repo (docs-only).
 
 Checks (stdlib only):
-  1. Every docs/*.md has exactly one H1. The GitHub-wiki navigation file
+  1. Every doc (docs/**/*.md, decisions/**/*.md, README.md, SECURITY.md and
+     AGENTS.md) has exactly one H1. The GitHub-wiki navigation file
      docs/wiki/_Sidebar.md is exempt (it is a link list, not a document).
      Lines inside fenced code blocks (``` or ~~~) are code, not Markdown:
      a "# comment" there is not an H1, and link syntax there is not a link.
-  2. Every relative link in every doc resolves to an existing file in the
-     repo. GitHub-wiki-style extensionless links (e.g. `[Home](Home)`)
+  2. Every relative link in every doc resolves to an existing file or
+     directory in the repo. That covers inline links and images, with or
+     without a title, and reference definitions (`[label]: target`). Link
+     syntax inside an inline code span is code, not a link. GitHub-wiki-style extensionless links (e.g. `[Home](Home)`)
      resolve to `<page>.md` next to the linking file. Absolute URLs
      (http/https/mailto/...) and pure #anchors are skipped.
   3. .well-known/security.txt carries the RFC 9116 mandatory fields
@@ -24,12 +27,23 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+from urllib.parse import unquote
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DOCS_DIR = os.path.join(REPO_ROOT, "docs")
+DOC_DIRS = ("docs", "decisions")
+ROOT_DOCS = ("README.md", "SECURITY.md", "AGENTS.md")
 H1_EXEMPT = {os.path.join("docs", "wiki", "_Sidebar.md")}
 
-LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
+# The destination of an inline link or image: `](target)`, `](<target>)`, and
+# either form followed by a quoted title. Matching from `](` also finds the
+# outer link of a linked image, `[![alt](image)](target)`.
+LINK_RE = re.compile(
+    r"""\]\(\s*(<[^<>]*>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)"""
+)
+# A link reference definition, `[label]: target`; `[^label]:` is a footnote.
+REF_DEF_RE = re.compile(r"^ {0,3}\[(?!\^)[^\]]+\]:\s*(<[^<>]*>|\S+)")
+# An inline code span: a backtick run, closed by a run of the same length.
+CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
 SECURITY_TXT = os.path.join(REPO_ROOT, ".well-known", "security.txt")
 ABS_URL_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
@@ -42,16 +56,18 @@ RFC3339_DATE_TIME_RE = re.compile(
 
 
 def doc_files():
-    """All markdown docs: docs/**.md plus the root README.md."""
+    """All markdown docs: DOC_DIRS, recursively, plus ROOT_DOCS."""
     found = []
-    for dirpath, dirnames, filenames in os.walk(DOCS_DIR):
-        dirnames.sort()
-        for name in sorted(filenames):
-            if name.endswith(".md"):
-                found.append(os.path.join(dirpath, name))
-    readme = os.path.join(REPO_ROOT, "README.md")
-    if os.path.isfile(readme):
-        found.append(readme)
+    for doc_dir in DOC_DIRS:
+        for dirpath, dirnames, filenames in os.walk(os.path.join(REPO_ROOT, doc_dir)):
+            dirnames.sort()
+            for name in sorted(filenames):
+                if name.endswith(".md"):
+                    found.append(os.path.join(dirpath, name))
+    for name in ROOT_DOCS:
+        path = os.path.join(REPO_ROOT, name)
+        if os.path.isfile(path):
+            found.append(path)
     return found
 
 
@@ -92,15 +108,29 @@ def check_h1(path, rel):
     return errors
 
 
+def link_targets(line):
+    """Link destinations on one line of prose, without any <...> around them."""
+    line = CODE_SPAN_RE.sub("", line)
+    targets = [m.group(1) for m in LINK_RE.finditer(line)]
+    definition = REF_DEF_RE.match(line)
+    if definition:
+        targets.append(definition.group(1))
+    return [t[1:-1] if t.startswith("<") else t for t in targets]
+
+
+def in_repo(path):
+    return os.path.commonpath([REPO_ROOT, path]) == REPO_ROOT
+
+
 def check_links(path, rel):
     errors = []
     base = os.path.dirname(path)
     for n, line in prose_lines(path):
-        for match in LINK_RE.finditer(line):
-            target = match.group(1).strip()
+        for raw in link_targets(line):
+            target = raw.strip()
             if not target or ABS_URL_RE.match(target) or target.startswith("#"):
                 continue
-            target = target.split("#", 1)[0]  # strip anchor fragment
+            target = unquote(target.split("#", 1)[0])  # strip anchor fragment
             if not target:
                 continue
             if target.startswith("/"):
@@ -109,7 +139,7 @@ def check_links(path, rel):
                 )
             else:
                 candidate = os.path.normpath(os.path.join(base, target))
-            resolved = candidate if os.path.isfile(candidate) else None
+            resolved = candidate if os.path.exists(candidate) else None
             if resolved is None and not os.path.splitext(candidate)[1]:
                 # GitHub-wiki convention: extensionless page links mean <page>.md
                 with_md = candidate + ".md"
@@ -118,7 +148,12 @@ def check_links(path, rel):
             if resolved is None:
                 errors.append(
                     "%s:%d: dangling relative link '%s' (no such file)"
-                    % (rel, n, match.group(1))
+                    % (rel, n, raw)
+                )
+            elif not in_repo(resolved):
+                errors.append(
+                    "%s:%d: relative link '%s' points outside the repository"
+                    % (rel, n, raw)
                 )
     return errors
 
@@ -167,7 +202,7 @@ def check_security_txt():
 def main():
     files = doc_files()
     if not files:
-        print("FAIL: no markdown docs found under docs/", file=sys.stderr)
+        print("FAIL: no markdown docs found", file=sys.stderr)
         return 1
     errors = []
     errors.extend(check_security_txt())
