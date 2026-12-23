@@ -88,7 +88,8 @@ There is nothing to build here. The only checks are for the docs; both need
 only Python 3 and its standard library:
 
 ```sh
-# Docs check (the same command CI runs): one H1 per doc, relative links
+# CI runs both commands.
+# Docs check: one H1 per doc, relative links
 # resolve, security.txt has Contact and an unexpired Expires.
 python3 ci/check_docs.py
 
@@ -155,7 +156,8 @@ closing issue in this repository (the
 [pull request template](.github/PULL_REQUEST_TEMPLATE.md) asks for
 `Fixes #<issue>`, and `.github/workflows/pr-policy.yml` calls the
 organization's linked-issue policy) and must pass `python3 ci/check_docs.py`
-(CI runs it once the pull request has an approving review). Changes to the security code itself go to
+and `python3 -m unittest discover -s ci` (CI runs both once the pull request
+has an approving review). Changes to the security code itself go to
 [`eos`](https://github.com/embeddedos-org/eos).
 
 ## License
