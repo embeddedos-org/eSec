@@ -1,7 +1,7 @@
 # eSec — agent notes
 
-Placeholder repository (Status: Planned). No implementation, build manifests
-or tests exist on `master` yet. The repository holds the org security policy
+Placeholder repository (Status: Planned). No implementation or build manifests
+exist on `master` yet. The repository holds the org security policy
 (`SECURITY.md`, `.well-known/security.txt`) and security docs under `docs/`.
 A docs workflow checks those docs, the README and `security.txt` (not
 `SECURITY.md` or this file). The code that will become eSec lives in
@@ -10,9 +10,9 @@ A docs workflow checks those docs, the README and `security.txt` (not
 
 ## Build / test / lint
 
-There is no build and there are no tests: no manifest (`package.json`,
-`pyproject.toml`, `CMakeLists.txt`) and no source code. The one verified
-command is the docs check that CI runs (`.github/workflows/ci.yml`):
+There is no build: no manifest (`package.json`, `pyproject.toml`,
+`CMakeLists.txt`) and no product source code. CI (`.github/workflows/ci.yml`)
+runs two verified commands. The first is the docs check:
 
 ```sh
 python3 ci/check_docs.py
@@ -21,6 +21,13 @@ python3 ci/check_docs.py
 It needs only the Python standard library. It checks that each doc under
 `docs/` and the README has one H1, that relative links resolve, and that
 `.well-known/security.txt` has `Contact` and `Expires` and has not expired.
+
+The second is the docs check's own unit tests:
+
+```sh
+python3 -m unittest discover -s ci
+```
+
 Do not invent other commands.
 
 ## Contributing
