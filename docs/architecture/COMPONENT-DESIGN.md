@@ -9,7 +9,7 @@ component is implemented in this repository.
 
 | Planned component | Code today (in `eos`) | State in `eos` |
 | --- | --- | --- |
-| Crypto abstraction | `services/crypto/` | SHA-2, AES Experimental; Ed25519 has tests; RSA and ECC are stubs that refuse to run unless `EOS_ALLOW_STUB_CRYPTO` is set |
+| Crypto abstraction | `services/crypto/` | SHA-2, AES and Ed25519 Experimental; RSA and ECC are stubs that refuse to run unless `EOS_ALLOW_STUB_CRYPTO` is set |
 | Keystore and ACL | `services/security/` | Experimental |
 | Firmware-signature helpers | `services/security/` | No test |
 | Package signature verification | `services/pkg/eos_pkg.c` | Experimental; needs a platform trust anchor |

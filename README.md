@@ -19,7 +19,7 @@ The state of that code in `eos` (status words are from eos's maturity table,
 | Area (in `eos`) | State |
 |---|---|
 | SHA-256, SHA-512, CRC32/CRC64, AES-128/192/256 (single block, CBC) — `services/crypto/` | **Experimental.** Unit tests against published test vectors. Hand-written and not independently audited |
-| Ed25519 keygen/sign/verify — `services/crypto/` | Code with unit tests: RFC 8032 known-answer tests for key generation and signing, a shared verify-vector corpus, tampered input, non-canonical `S`, and rejection of public keys outside the prime-order subgroup. Not listed in eos's maturity table |
+| Ed25519 keygen/sign/verify — `services/crypto/` | **Experimental.** Unit tests: RFC 8032 known-answer tests for key generation and signing, a shared verify-vector corpus, tampered input, non-canonical `S`, and rejection of public keys outside the prime-order subgroup. Not independently audited |
 | RSA and ECC sign/verify — `services/crypto/src/rsa_ecc_sha512.c` | **Planned; stubs today.** They refuse to run unless a build defines `EOS_ALLOW_STUB_CRYPTO` (test builds only). Not usable for real signatures |
 | Keystore, ACL, secure-boot and firmware-signature helpers — `services/security/` | Keystore and ACL are **Experimental**. `test_security` covers the keystore, the ACL and secure-boot argument handling; the firmware-signature helpers have no test |
 | Package signature verification — `services/pkg/eos_pkg.c` | **Experimental** (see below) |

@@ -12,10 +12,12 @@ services above the boot chain — crypto abstraction, key
 management, device identity, secure storage, capabilities and
 permissions, attestation, certificates/TLS integration, and
 TPM / secure element / HSM adapters. Today `eos` implements AES,
-SHA-256 and SHA-512 (NIST vectors passing); RSA and ECC signature
+SHA-256, SHA-512 (NIST vectors passing) and Ed25519 (RFC 8032
+vectors passing), all Experimental and not independently audited
+(source: `docs/process/STATUS.md` in `eos`); RSA and ECC signature
 verification are stubs that refuse to run unless a build defines
-`EOS_ALLOW_STUB_CRYPTO`, and ADR-012 (in `eos`) selects Mbed TLS
-to replace them.
+`EOS_ALLOW_STUB_CRYPTO`. ADR-012 (in `eos`) proposes Mbed TLS as
+the provider; its status is Proposed, not accepted.
 
 ## Docs
 
@@ -25,6 +27,7 @@ to replace them.
 - [CVD intake](docs/cvd-intake.md) — coordinated vulnerability disclosure report template and intake process
 - [mbedTLS evaluation](docs/mbedtls-evaluation.md) — evaluation of Mbed TLS as the crypto provider (ADR-012)
 - [MCP hostile-protocol hardening](docs/mcp-hostile-protocol-hardening.md) — hardening notes for MCP protocol surfaces against hostile peers
+- [Architecture](docs/architecture/README.md) — short architecture set: scope, status and governing decisions
 - [security.txt](.well-known/security.txt) — RFC 9116 security contact
 
 ## Machine-readable
