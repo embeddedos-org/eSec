@@ -9,7 +9,9 @@ Checks (stdlib only):
   2. Every relative link in every doc resolves to an existing file in the
      repo. GitHub-wiki-style extensionless links (e.g. `[Home](Home)`)
      resolve to `<page>.md` next to the linking file. Absolute URLs
-     (http/https/mailto/...) and pure #anchors are skipped.
+     (http/https/mailto/...) are skipped. A #fragment on a link to a
+     Markdown file, or on its own, must match a heading (as GitHub slugs
+     it) or an explicit HTML id/name in the target; check_anchors() does it.
   3. .well-known/security.txt carries the RFC 9116 mandatory fields
      (Contact, Expires), its Expires value is an RFC 3339 date-time with
      a UTC offset (RFC 9116 section 2.5.5), and that date is not in the past. An
@@ -24,6 +26,7 @@ import os
 import re
 import sys
 from datetime import datetime, timezone
+from urllib.parse import unquote
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS_DIR = os.path.join(REPO_ROOT, "docs")
@@ -123,6 +126,50 @@ def check_links(path, rel):
     return errors
 
 
+def heading_slug(text):
+    """GitHub's anchor for a heading, before any duplicate suffix."""
+    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)  # keep link text only
+    text = re.sub(r"<[^>]+>", "", text).strip().lower()
+    return re.sub(r"[^\w\- ]", "", text).replace(" ", "-")
+
+
+def anchors(path):
+    """Every fragment that resolves in a Markdown file."""
+    found, counts = set(), {}
+    for _, line in prose_lines(path):
+        found.update(re.findall(r"""<[^>]*\s(?:id|name)=["']([^"']+)["']""", line))
+        heading = re.match(r"^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$", line)
+        if heading:
+            slug = heading_slug(heading.group(1))
+            seen = counts.get(slug, 0)
+            counts[slug] = seen + 1
+            found.add("%s-%d" % (slug, seen) if seen else slug)
+    return found
+
+
+def check_anchors(path, rel):
+    """Fragments on links to Markdown files. Missing files are check_links()'s."""
+    errors = []
+    for n, line in prose_lines(path):
+        for match in LINK_RE.finditer(re.sub(r"`[^`]*`", "", line)):
+            target = match.group(1).strip("<>")
+            if ABS_URL_RE.match(target) or "#" not in target:
+                continue
+            page, fragment = (unquote(p) for p in target.split("#", 1))
+            base = REPO_ROOT if page.startswith("/") else os.path.dirname(path)
+            dest = os.path.normpath(os.path.join(base, page.lstrip("/"))) if page else path
+            if not os.path.splitext(dest)[1]:
+                dest += ".md"  # GitHub-wiki page link
+            if not fragment or not dest.endswith(".md") or not os.path.isfile(dest):
+                continue
+            if fragment.lower() not in {a.lower() for a in anchors(dest)}:
+                errors.append(
+                    "%s:%d: link '%s' points to a heading that does not exist"
+                    % (rel, n, target)
+                )
+    return errors
+
+
 def check_security_txt():
     """RFC 9116: Contact and Expires are mandatory; Expires must be future."""
     errors = []
@@ -175,6 +222,7 @@ def main():
         rel = os.path.relpath(path, REPO_ROOT)
         errors.extend(check_h1(path, rel))
         errors.extend(check_links(path, rel))
+        errors.extend(check_anchors(path, rel))
     if errors:
         print("FAIL: docs check found %d problem(s):" % len(errors))
         for err in errors:
