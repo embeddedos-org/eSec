@@ -16,6 +16,9 @@ Checks (stdlib only):
      expired security.txt silently breaks the CRA reporting path
      documented in docs/cra-reporting.md, so expiry is a hard failure
      here, not a warning that can age unnoticed.
+  4. Every document embedded in llms-full.txt is identical to its source
+     file, and the "Sources, in order" list names the same documents.
+     llms-full.txt is maintained by hand, so it can drift silently.
 
 Exits non-zero with clear messages when anything fails.
 """
@@ -32,6 +35,7 @@ H1_EXEMPT = {os.path.join("docs", "wiki", "_Sidebar.md")}
 LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 SECURITY_TXT = os.path.join(REPO_ROOT, ".well-known", "security.txt")
 ABS_URL_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+LLMS_SECTION_RE = re.compile(r"^# === (\S+) ===$", re.MULTILINE)
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 # RFC 3339 section 5.6 date-time: full-date "T" full-time, where full-time
 # ends in a time-offset ("Z" or +hh:mm / -hh:mm). The section 5.6 note
@@ -164,6 +168,38 @@ def check_security_txt():
     return errors
 
 
+def check_llms_full():
+    """Each `# === path ===` section of llms-full.txt must equal its source."""
+    rel = "llms-full.txt"
+    path = os.path.join(REPO_ROOT, rel)
+    if not os.path.isfile(path):
+        return ["%s: file is missing" % rel]
+    with open(path, encoding="utf-8") as fh:
+        parts = LLMS_SECTION_RE.split(fh.read())
+    listed = re.findall(r"^- `([^`]+)`$", parts[0], re.MULTILINE)
+    embedded = parts[1::2]
+    errors = []
+    if not embedded:
+        errors.append("%s: no '# === path ===' sections found" % rel)
+    if listed != embedded:
+        errors.append(
+            "%s: the source list %s does not match the embedded sections %s"
+            % (rel, listed, embedded)
+        )
+    for name, body in zip(embedded, parts[2::2]):
+        source = os.path.join(REPO_ROOT, name)
+        if not os.path.isfile(source):
+            errors.append("%s: source '%s' does not exist" % (rel, name))
+            continue
+        with open(source, encoding="utf-8") as fh:
+            if fh.read().strip("\n") != body.strip("\n"):
+                errors.append(
+                    "%s: section '%s' differs from its source; copy the "
+                    "source file into it" % (rel, name)
+                )
+    return errors
+
+
 def main():
     files = doc_files()
     if not files:
@@ -171,6 +207,7 @@ def main():
         return 1
     errors = []
     errors.extend(check_security_txt())
+    errors.extend(check_llms_full())
     for path in files:
         rel = os.path.relpath(path, REPO_ROOT)
         errors.extend(check_h1(path, rel))
