@@ -47,6 +47,12 @@ fixed the same class of issue.
 
 - Reproduced: [ ] yes [ ] no — notes:
 - Severity:
+- Report received (date, time, UTC offset):
+- Triage confirmed, CRA clock start (date, time, UTC offset):
+- CRA classification: [ ] actively exploited vulnerability
+  [ ] severe incident [ ] no CRA notification — rationale:
+- CRA filings (submission time and case reference) — 24h: / 72h: / final:
+- Corrective or mitigating measure available (date):
 - Fix PR / commit:
 - CVE requested: [ ] yes [ ] no — ID:
 - Advisory published:
