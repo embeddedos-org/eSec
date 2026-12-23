@@ -16,10 +16,10 @@ The CRA's reporting obligations have applied since **2026-09-11**:
 |---|---|
 | 24 hours | Early warning: an actively exploited vulnerability (or severe incident) has been confirmed, with initial details. |
 | 72 hours | Fuller notification: impact, affected products and versions, mitigation status. |
-| 14 days after a fix is available | Final report: root cause, complete impact, corrective measures. |
+| Actively exploited vulnerability: 14 days after a corrective or mitigating measure is available. Severe incident: one month after the 72-hour notification. | Final report: root cause, complete impact, corrective measures. |
 
 Full CRA obligations (beyond reporting) apply from **2027-12-11**.
-Clocks run from triage confirmation, as defined in the companion
+The 24-hour and 72-hour clocks run from triage confirmation, as defined in the companion
 runbook — read that page for the workflow; this page assumes it.
 
 ## The trigger: what counts as "actively exploited"
@@ -46,7 +46,7 @@ In practice:
 ## The channel, and who files
 
 - **Channel:** the ENISA single reporting platform — one submission
-  reaches ENISA and the relevant national CSIRTs; there is no
+  reaches ENISA and the CSIRT designated as coordinator; there is no
   separate per-country filing for the early warning.
 - **Who files:** the maintainer holding the **product security
   lead** role for the affected product (with the named deputy from
@@ -65,7 +65,7 @@ copy is [`../.well-known/security.txt`](../.well-known/security.txt)):
 
 ```text
 Contact: https://github.com/embeddedos-org/<repo>/security/advisories/new
-Expires: <one year from issue, ISO 8601 UTC>
+Expires: <within one year of issue, RFC 3339 date-time, e.g. 2027-10-04T00:00:00Z>
 Preferred-Languages: en
 Policy: https://github.com/embeddedos-org/<repo>/blob/master/SECURITY.md
 ```
@@ -116,7 +116,7 @@ Telemetry suggests the endpoint is reachable in deployed units.
 | T+2 h | Triage confirms the claim against the product build; gateway sessions revoked, affected tool disabled by configuration; credentials the gateway held are rotated | SBOM lookup answers "which products/versions ship the gateway" inside this window — that is what the SBOM duty above is for |
 | T+24 h | **Early warning** filed to the competent CSIRT / single reporting platform: vulnerability identified, products affected, exploitation suspected (a public proof exists) | CRA Art. 14 early warning — the 24-hour duty in "The clock" |
 | T+72 h | **Notification** filed with the fuller assessment: root cause (asserted identity accepted without verification), exposure window, mitigations shipped | CRA Art. 14 notification |
-| T+14 d | **Final report**: fix released (sessions require verified credentials; placeholder/asserted-only tokens are refused and logged), update pushed through the product's normal signed-update path, residual-risk note | CRA Art. 14 final report |
+| Fix available + 14 d | **Final report**: fix released (sessions require verified credentials; placeholder/asserted-only tokens are refused and logged), update pushed through the product's normal signed-update path, residual-risk note | CRA Art. 14 final report |
 
 Two lessons the exercise is designed to teach before it is real:
 
