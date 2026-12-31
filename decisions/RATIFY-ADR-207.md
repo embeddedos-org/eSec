@@ -25,8 +25,9 @@ These are the consequences ADR-207 lists for eSec, restated as they apply here:
    has no move criteria yet.
 3. Trust and auditd design (EI19) builds on the crypto provider in eos ADR-012,
    which is Proposed.
-4. eSec has no CODEOWNERS file. The adoption map asks for one (EI17 / adoption
-   actions).
+4. The adoption map asks for a CODEOWNERS file (EI17 / adoption actions).
+   [.github/CODEOWNERS](../.github/CODEOWNERS) exists but covers only
+   `.github/workflows/`; policy documents have no code owner yet.
 
 ## Verification
 
