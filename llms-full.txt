@@ -33,10 +33,10 @@ The CRA's reporting obligations have applied since **2026-09-11**:
 |---|---|
 | 24 hours | Early warning: an actively exploited vulnerability (or severe incident) has been confirmed, with initial details. |
 | 72 hours | Fuller notification: impact, affected products and versions, mitigation status. |
-| 14 days after a fix is available | Final report: root cause, complete impact, corrective measures. |
+| Actively exploited vulnerability: 14 days after a corrective or mitigating measure is available. Severe incident: one month after the 72-hour notification. | Final report: root cause, complete impact, corrective measures. |
 
 Full CRA obligations (beyond reporting) apply from **2027-12-11**.
-Clocks run from triage confirmation, as defined in the companion
+The 24-hour and 72-hour clocks run from triage confirmation, as defined in the companion
 runbook — read that page for the workflow; this page assumes it.
 
 ## The trigger: what counts as "actively exploited"
@@ -63,7 +63,7 @@ In practice:
 ## The channel, and who files
 
 - **Channel:** the ENISA single reporting platform — one submission
-  reaches ENISA and the relevant national CSIRTs; there is no
+  reaches ENISA and the CSIRT designated as coordinator; there is no
   separate per-country filing for the early warning.
 - **Who files:** the maintainer holding the **product security
   lead** role for the affected product (with the named deputy from
@@ -82,7 +82,7 @@ copy is [`../.well-known/security.txt`](../.well-known/security.txt)):
 
 ```text
 Contact: https://github.com/embeddedos-org/<repo>/security/advisories/new
-Expires: <one year from issue, ISO 8601 UTC>
+Expires: <within one year of issue, RFC 3339 date-time, e.g. 2027-10-04T00:00:00Z>
 Preferred-Languages: en
 Policy: https://github.com/embeddedos-org/<repo>/blob/master/SECURITY.md
 ```
@@ -133,7 +133,7 @@ Telemetry suggests the endpoint is reachable in deployed units.
 | T+2 h | Triage confirms the claim against the product build; gateway sessions revoked, affected tool disabled by configuration; credentials the gateway held are rotated | SBOM lookup answers "which products/versions ship the gateway" inside this window — that is what the SBOM duty above is for |
 | T+24 h | **Early warning** filed to the competent CSIRT / single reporting platform: vulnerability identified, products affected, exploitation suspected (a public proof exists) | CRA Art. 14 early warning — the 24-hour duty in "The clock" |
 | T+72 h | **Notification** filed with the fuller assessment: root cause (asserted identity accepted without verification), exposure window, mitigations shipped | CRA Art. 14 notification |
-| T+14 d | **Final report**: fix released (sessions require verified credentials; placeholder/asserted-only tokens are refused and logged), update pushed through the product's normal signed-update path, residual-risk note | CRA Art. 14 final report |
+| Fix available + 14 d | **Final report**: fix released (sessions require verified credentials; placeholder/asserted-only tokens are refused and logged), update pushed through the product's normal signed-update path, residual-risk note | CRA Art. 14 final report |
 
 Two lessons the exercise is designed to teach before it is real:
 
@@ -164,22 +164,37 @@ when they change, this page and the companion runbook follow.
 > turnover. This runbook maps those obligations onto the org's existing
 > coordinated vulnerability disclosure (CVD) process.
 
-## 1. The three CRA deadlines
+## 1. The CRA deadlines
 
-All clocks start when the org **becomes aware** of the incident — i.e.
+The 24-hour and 72-hour clocks start when the org **becomes aware** of the incident — i.e.
 when a private security advisory (or credible report) lands in eSec and
 triage confirms it is real. "Becoming aware" is the triage-confirmation
-timestamp, not the report-arrival timestamp; record both.
+timestamp, not the report-arrival timestamp; record both. (This is the org's
+working reading: Article 14 does not define "becoming aware".)
 
-| Deadline | What | To whom |
+There are two tracks. The first two deadlines are the same; the final report
+is not:
+
+| Step | Actively exploited vulnerability (Art. 14(2)) | Severe incident (Art. 14(4)) |
 |---|---|---|
-| **24 hours** | Early notification: the fact of an actively exploited vulnerability or a severe incident, with initial details | ENISA via the single reporting platform, **and** the CSIRT of the Member State(s) where affected products are on the market |
-| **72 hours** | Severe-incident notification: fuller details — impact, affected products/versions, mitigation status | Same channels |
-| **14 days** | Final report: root cause, complete impact assessment, corrective measures taken | Same channels |
+| **Early warning** | 24 hours after becoming aware | 24 hours after becoming aware; say whether unlawful or malicious acts are suspected |
+| **Notification**: impact, affected products/versions, mitigation status | 72 hours after becoming aware | 72 hours after becoming aware |
+| **Final report**: root cause, complete impact assessment, corrective measures | **14 days after a corrective or mitigating measure is available** | **One month after the 72-hour notification was submitted** |
 
-A **severe incident** = one that affects the availability, authenticity,
-integrity, or confidentiality of data/services, or that has cross-border
-impact. When in doubt, treat it as severe — over-reporting within the
+**To whom:** every step is one submission through the ENISA single reporting
+platform. It reaches ENISA and the CSIRT designated as coordinator. That is
+the CSIRT of the Member State of the manufacturer's main establishment in the
+EU; Art. 14(7) sets the fallback order when there is none.
+
+**Users too:** Art. 14(8) requires informing affected users, and where
+appropriate all users, about the vulnerability or incident and any mitigation
+they can deploy.
+
+A **severe incident** (Art. 14(5)) = one that (a) negatively affects, or can
+negatively affect, the product's ability to protect the availability,
+authenticity, integrity or confidentiality of sensitive or important data or
+functions, or (b) has led, or can lead, to malicious code being introduced or
+executed in the product or in a user's network and information systems. When in doubt, treat it as severe — over-reporting within the
 deadlines is safe; missing a deadline is not.
 
 ## 2. Severity classification (triage → CRA track)
@@ -188,11 +203,12 @@ Triage in the private advisory first, using the existing
 `docs/cvd-intake.md` fields, then classify:
 
 - **Actively exploited** (evidence of exploitation in the wild, not just a
-  PoC) → the 24h clock applies. Confirm exploitation evidence before
+  PoC) → 24h early warning + 72h notification + final report 14 days after a
+  corrective or mitigating measure is available. Confirm exploitation evidence before
   filing, but do not wait for perfect certainty — file the early
-  notification and update it.
-- **Severe incident** (per the definition above) → 72h notification + 14d
-  final report.
+  warning and update it.
+- **Severe incident** (per the definition above) → 24h early warning + 72h
+  notification + final report within one month of the 72h notification.
 - **Non-severe vulnerability** (no active exploitation, no severe
   impact) → no CRA notification duty, but the normal CVD fix flow still
   applies, and the vulnerability goes into the org's records for the
@@ -220,24 +236,29 @@ Map the ENISA/CSIRT fields onto the advisory sections:
 1. **Timestamp it.** Record report-arrival and triage-confirmation times
    in the advisory. The 24h/72h clocks run from confirmation.
 2. **Classify** (see §2) and write the rationale into triage notes.
-3. **Draft the 24h early notification** from the intake fields — even if
+3. **Draft the 24h early warning** from the intake fields — even if
    some are "unknown". File it; do not wait for the fix.
 4. **Start the fix in parallel** (private branch, security advisory
    workflow). The 72h notification must describe mitigation status, so
    the fix timeline matters.
 5. **72h notification:** update with impact assessment, affected
-   versions, and mitigation status.
-6. **14d final report:** root cause, complete impact, corrective measures,
-   and confirmation the fix is shipped.
-7. **Close the loop:** link the ENISA/CSIRT case references back into the
+   versions, and mitigation status. Record the submission time: on the
+   severe-incident track the final report is due one month after it.
+6. **Inform users** of the vulnerability or incident and the mitigations
+   they can deploy (Art. 14(8)).
+7. **Final report:** root cause, complete impact, corrective measures. Due
+   14 days after a corrective or mitigating measure is available (actively
+   exploited vulnerability; record that date) or one month after the 72h
+   notification (severe incident).
+8. **Close the loop:** link the ENISA/CSIRT case references back into the
    advisory; keep the advisory private until coordinated disclosure.
 
 ## 5. Standing readiness (do this before an incident)
 
 - [ ] One maintainer owns the ENISA single-reporting-platform account and
-  the CSIRT contact list; a deputy is named. (Names live in the private
+  the coordinator CSIRT's contact details; a deputy is named. (Names live in the private
   advisory template, not in this public doc.)
-- [ ] The intake template's "Triage notes" already has fields for the two
+- [ ] The intake template's "Triage notes" has fields for the clock
   timestamps and the CRA classification — keep them.
 - [ ] SBOM generation (`ebuild sbom`, where available) is the fastest way
   to answer "which products/versions are affected" — keep it working.
@@ -302,6 +323,12 @@ fixed the same class of issue.
 
 - Reproduced: [ ] yes [ ] no — notes:
 - Severity:
+- Report received (date, time, UTC offset):
+- Triage confirmed, CRA clock start (date, time, UTC offset):
+- CRA classification: [ ] actively exploited vulnerability
+  [ ] severe incident [ ] no CRA notification — rationale:
+- CRA filings (submission time and case reference) — 24h: / 72h: / final:
+- Corrective or mitigating measure available (date):
 - Fix PR / commit:
 - CVE requested: [ ] yes [ ] no — ID:
 - Advisory published:
