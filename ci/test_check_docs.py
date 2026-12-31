@@ -140,5 +140,70 @@ class RootRelativeLinkTest(unittest.TestCase):
             self.assertIn("dangling relative link", errors[0])
 
 
+class LinkSyntaxTest(unittest.TestCase):
+    """Link forms the check used to skip, or to report by mistake."""
+
+    def check(self, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            os.makedirs(os.path.join(repo, "sub"))
+            for name in ("repo/ok.md", "repo/a b.md", "outside.md"):
+                with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
+                    fh.write("# Page\n")
+            page = os.path.join(repo, "page.md")
+            with open(page, "w", encoding="utf-8") as fh:
+                fh.write(text + "\n")
+            saved = check_docs.REPO_ROOT
+            check_docs.REPO_ROOT = repo
+            try:
+                return check_docs.check_links(page, "page.md")
+            finally:
+                check_docs.REPO_ROOT = saved
+
+    def test_valid_forms_pass(self):
+        for text in (
+            '[x](ok.md "title")',
+            "[x](<ok.md>)",
+            "[x](a%20b.md)",
+            "[x](<a b.md>)",
+            "[dir](sub/)",
+            "[x][r]\n\n[r]: ok.md",
+            "[r]: https://example.org/missing.md",
+            "Note.[^1]\n\n[^1]: missing.md is only mentioned here",
+            "`[x](missing.md)`",
+            "``a ` [x](missing.md)``",
+        ):
+            self.assertEqual(self.check(text), [], text)
+
+    def test_dangling_forms_fail(self):
+        for text in (
+            '[x](missing.md "title")',
+            "[x](missing.md 'title')",
+            "[x](<missing.md>)",
+            "[x](missing%20page.md)",
+            "[dir](missing/)",
+            "[x][r]\n\n[r]: missing.md",
+            "[![ok](ok.md)](missing.md)",
+            "`code` [x](missing.md) `code`",
+        ):
+            errors = self.check(text)
+            self.assertEqual(len(errors), 1, (text, errors))
+            self.assertIn("dangling relative link", errors[0])
+
+    def test_link_outside_the_repository_fails(self):
+        errors = self.check("[x](../outside.md)")
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("points outside the repository", errors[0])
+
+
+class DocFilesTest(unittest.TestCase):
+    def test_policy_agent_notes_and_decisions_are_checked(self):
+        found = {os.path.relpath(p, check_docs.REPO_ROOT) for p in check_docs.doc_files()}
+        for name in ("README.md", "SECURITY.md", "AGENTS.md",
+                     os.path.join("decisions", "RATIFY-ADR-207.md"),
+                     os.path.join("docs", "cvd-intake.md")):
+            self.assertIn(name, found)
+
+
 if __name__ == "__main__":
     unittest.main()
