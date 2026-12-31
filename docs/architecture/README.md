@@ -13,7 +13,7 @@ more. The full set is due when security code lands in this repository
 | Role | Security policy and planned security services (Assurance domain, Z1 trust and audit) |
 | Implementation | Lives in [`embeddedos-org/eos`](https://github.com/embeddedos-org/eos) under `services/crypto/` and `services/security/` |
 | Maturity (Phase 1 audit, 2026-12-15) | Experimental |
-| Build and tests here | None. The only check is `python3 ci/check_docs.py` |
+| Build and tests here | No build. CI runs `python3 ci/check_docs.py` and its unit tests |
 
 ## Files
 
